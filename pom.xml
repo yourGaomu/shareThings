@@ -29,6 +29,7 @@
         <module>share-thing-front</module>
         <module>share-thing-notify</module>
         <module>share-thing-chat</module>
+        <module>blog-ai</module>
     </modules>
     <dependencies>
 

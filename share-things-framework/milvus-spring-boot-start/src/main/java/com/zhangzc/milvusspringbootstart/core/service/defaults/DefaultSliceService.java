@@ -1,6 +1,5 @@
 package com.zhangzc.milvusspringbootstart.core.service.defaults;
 
-import com.zhangzc.milvusspringbootstart.config.EmbeddingProperty;
 import com.zhangzc.milvusspringbootstart.core.service.SliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SliceCoreService;
 import lombok.RequiredArgsConstructor;

@@ -11,5 +11,10 @@ public interface followCount {
 
     Map<String,Boolean> getFollowCountByUserIdAndToUserId(List<Long> toUserIds, Long fromUserId);
 
+    Long getFollowCount(Long userId);
+
+    Long getFanCount(Long userId);
+
+    Boolean updateFollowState(String formUser,String toUser);
 
 }

@@ -8,6 +8,7 @@ import com.zhangzc.globalcontextspringbootstart.context.GlobalContext
 import com.zhangzc.redisspringbootstart.utills.RedisUtil
 import com.zhangzc.sharethingarticleapi.rpc.ArticleRpc
 import com.zhangzc.sharethingcountapi.rpc.likeCount
+import com.zhangzc.sharethingcountapi.rpc.followCount
 import com.zhangzc.sharethingcountapi.rpc.pvCount
 import com.zhangzc.kafkaspringbootstart.utills.KafkaUtills
 import com.zhangzc.sharethingscommon.enums.UserActionEnum
@@ -21,6 +22,7 @@ import com.zhangzc.sharethinguserimpl.pojo.vo.*
 import com.zhangzc.sharethinguserimpl.service.*
 import lombok.extern.slf4j.Slf4j
 import org.apache.dubbo.config.annotation.DubboReference
+import org.slf4j.LoggerFactory
 import org.springframework.beans.BeanUtils
 import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor
 import org.springframework.stereotype.Service
@@ -52,9 +54,20 @@ class UserServiceImpl(
     @DubboReference(check = false, timeout = 5000)
     val likeCountImpl: likeCount,
     @DubboReference(check = false, timeout = 5000)
+    val followCountImpl: followCount,
+    @DubboReference(check = false, timeout = 5000)
     val pvCountImpl: pvCount,
     val RANK_TOP_LIMIT: Int = 100 // 只缓存前100名作者
 ) : UserService {
+    val log = LoggerFactory.getLogger(UserServiceImpl::class.java)
+
+    override fun updateFollowState(toUser: String) {
+        var formUser = GlobalContext.get()?:{
+            throw BusinessException(ResponseCodeEnum.USER_NOT_FOUND)
+        }
+        followCountImpl.updateFollowState(formUser.toString(), toUser)
+    }
+
     override fun getCurrentUserRights(): UserRightsDTO {
         //获取当前的用户操作id
         //用户id->角色id->权限id
@@ -260,6 +273,13 @@ class UserServiceImpl(
         }
         result.points = levelInfo.points
         result.level = levelInfo.level
+
+        //查询用户的关注
+        followCountImpl.getFollowCountByUserIdAndToUserId(listOf(userId.toLong()), currentUserId.toLong())
+            .forEach { (_, v) ->
+            result.isFollow = v
+        }
+
         return result
     }
 
@@ -462,6 +482,62 @@ class UserServiceImpl(
                 kafkaUtills.sendMessage("UserBehavior", map)
             }
         }, threadPoolTaskExecutor)
+    }
+
+    override fun getUserOperateCount(userId: String): UserOperateCountDTO {
+        val result = UserOperateCountDTO()
+        val uId = try { userId.toLong() } catch(e: Exception) {
+            log.error("Invalid userId format: $userId", e)
+            return result
+        }
+
+        // Article Count
+        try {
+            result.articleCount = articleRpc.getArticleCountByUserId(uId)
+        } catch (e: Exception) {
+            log.error("Failed to get article count for userId: $userId", e)
+        }
+
+        // Like Count
+        try {
+            likeCountImpl.getLikeCountByUserIds(listOf(userId))?.get(userId)?.let {
+                result.likeCount = it.toLong()
+            }
+        } catch (e: Exception) {
+            log.error("Failed to get like count for userId: $userId", e)
+        }
+
+        // Follow Count
+        try {
+            result.followCount = followCountImpl.getFollowCount(uId)
+        } catch (e: Exception) {
+            log.error("Failed to get follow count for userId: $userId", e)
+        }
+
+        // Fan Count
+        try {
+            result.fanCount = followCountImpl.getFanCount(uId)
+        } catch (e: Exception) {
+            log.error("Failed to get fan count for userId: $userId", e)
+        }
+
+        return result
+    }
+
+    override fun getFollowCount(userId: String): UserFollowCountDTO {
+        val result = UserFollowCountDTO()
+        val uId = try { userId.toLong() } catch(e: Exception) {
+             log.error("Invalid userId format: $userId", e)
+             return result
+        }
+
+        try {
+            result.followCount = followCountImpl.getFollowCount(uId)
+            result.fanCount = followCountImpl.getFanCount(uId)
+        } catch (e: Exception) {
+            log.error("Failed to get follow/fan count for userId: $userId", e)
+        }
+        return result
     }
 
 

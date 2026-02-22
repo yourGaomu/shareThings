@@ -118,59 +118,50 @@ public class ArticleServiceImpl implements ArticleService {
         if (userId == null) {
             throw new BusinessException(ResponseCodeEnum.USER_NOT_FOUND);
         }
-        //开启事物
-        FsArticle savedArticle = transactionTemplate.execute(status -> {
-            try {
-                //保存进入文章数据库
-                //创建保存对象
-                FsArticle fsArticle = new FsArticle();
-                BeanUtils.copyProperties(articleDTO, fsArticle);
-                fsArticle.setContent(articleDTO.getContent().length() > 200 ? articleDTO.getContent().substring(0, 200) : articleDTO.getContent());
-                fsArticle.setCreateUser(Long.valueOf(userId));
-                fsArticle.setUpdateUser(Long.valueOf(userId));
-                fsArticle.setCreateTime(new Date());
-                fsArticle.setUpdateTime(new Date());
-                fsArticle.setIsDeleted(0);
-                fsArticle.setState(0);
-                fsArticle.setPv(0);
-                fsArticle.setTop(0);
-                fsArticleService.save(fsArticle);
-                //保存进入MongoDb
-                MgArticle mgArticle = new MgArticle();
-                mgArticle.setArticleId(fsArticle.getId());
-                mgArticle.setArticleHtml(articleDTO.getHtml());
-                mgArticle.setArticleMarkdown(articleDTO.getMarkdown());
-                mgArticle.setUserId(Long.valueOf(userId));
-                mongoUtil.insert(mgArticle, "bbs_article_markdown_info");
-                //计入Es数据库
-                //保存进入标签数据库
-                fsArticleLabelService.saveBatchByArticleIdAndLabelIds(fsArticle.getId(), labelIds, userId);
-                CompletableFuture.runAsync(() -> {
-                    //发送消息为用户发表了文章
-                    try {
-                        Map<String, String> map = new LinkedHashMap<>();
-                        map.put(UserActionEnum.PUBLISH_WORK.getActionName(), userId);
-                        map.put("articleId", fsArticle.getId().toString());
-                        kafkaUtills.sendMessage("UserBehavior", map);
-                    } catch (Exception e) {
-                        log.error("发送文章发布消息失败", e);
-                    }
-                }, threadPoolTaskExecutor);
-                return fsArticle;
-            } catch (Exception e) {
-                status.setRollbackOnly();
-                log.error("创建文章失败", e);
-                return null;
-            }
-        });
-        
-        if (savedArticle == null) {
+        try {
+            //保存进入文章数据库
+            //创建保存对象
+            FsArticle fsArticle = new FsArticle();
+            BeanUtils.copyProperties(articleDTO, fsArticle);
+            fsArticle.setTitleMap(articleDTO.getTitleMap());
+            fsArticle.setContent(articleDTO.getContent().length() > 200 ? articleDTO.getContent().substring(0, 200) : articleDTO.getContent());
+            fsArticle.setCreateUser(Long.valueOf(userId));
+            fsArticle.setUpdateUser(Long.valueOf(userId));
+            fsArticle.setCreateTime(new Date());
+            fsArticle.setUpdateTime(new Date());
+            fsArticle.setIsDeleted(0);
+            fsArticle.setState(0);
+            fsArticle.setPv(0);
+            fsArticle.setTop(0);
+            fsArticleService.save(fsArticle);
+            //保存进入MongoDb
+            MgArticle mgArticle = new MgArticle();
+            mgArticle.setArticleId(fsArticle.getId());
+            mgArticle.setArticleHtml(articleDTO.getHtml());
+            mgArticle.setArticleMarkdown(articleDTO.getMarkdown());
+            mgArticle.setUserId(Long.valueOf(userId));
+            mongoUtil.insert(mgArticle, "bbs_article_markdown_info");
+            //计入Es数据库
+            //保存进入标签数据库
+            fsArticleLabelService.saveBatchByArticleIdAndLabelIds(fsArticle.getId(), labelIds, userId);
+            CompletableFuture.runAsync(() -> {
+                //发送消息为用户发表了文章
+                try {
+                    Map<String, String> map = new LinkedHashMap<>();
+                    map.put(UserActionEnum.PUBLISH_WORK.getActionName(), userId);
+                    map.put("articleId", fsArticle.getId().toString());
+                    kafkaUtills.sendMessage("UserBehavior", map);
+                } catch (Exception e) {
+                    log.error("发送文章发布消息失败", e);
+                }
+            });
+            // 回填 ID 并返回
+            articleDTO.setId(fsArticle.getId());
+            return articleDTO;
+        }catch (Exception e) {
+            log.error("文章保存失败", e);
             throw new BusinessException(ResponseCodeEnum.SYSTEM_ERROR);
         }
-        
-        // 回填 ID 并返回
-        articleDTO.setId(savedArticle.getId());
-        return articleDTO;
     }
 
     @Override
@@ -203,43 +194,43 @@ public class ArticleServiceImpl implements ArticleService {
                 throw new BusinessException(ResponseCodeEnum.SYSTEM_ERROR);
             }
         }
-            try {
-                // 1. 更新 MySQL fs_article
-                FsArticle fsArticle = new FsArticle();
-                fsArticle.setId(articleDTO.getId());
-                fsArticle.setTitle(articleDTO.getTitle());
-                if (StringUtils.isNotBlank(articleDTO.getPicture())) {
-                    //fsArticle.setPicture(articleDTO.getPicture());
-                }
-                // 简介
-                fsArticle.setContent(articleDTO.getContent().length() > 200 ? articleDTO.getContent().substring(0, 200) : articleDTO.getContent());
-                fsArticle.setUpdateUser(userId);
-                fsArticle.setUpdateTime(new Date());
-                
-                fsArticleService.updateById(fsArticle);
-
-                // 2. 更新 MongoDB
-                Query query = new Query(Criteria.where("articleId").is(articleDTO.getId()));
-                Update update = new Update();
-                update.set("articleHtml", articleDTO.getHtml());
-                update.set("articleMarkdown", articleDTO.getMarkdown());
-                mongoUtil.updateFirst(query, update, "bbs_article_markdown_info");
-
-                // 3. 更新标签
-                // 先删除旧标签关联
-                fsArticleLabelService.remove(new LambdaQueryWrapper<FsArticleLabel>()
-                        .eq(FsArticleLabel::getArticleId, articleDTO.getId()));
-                
-                // 再添加新标签
-                if (labelIds != null && !labelIds.isEmpty()) {
-                     fsArticleLabelService.saveBatchByArticleIdAndLabelIds(articleDTO.getId(), labelIds, userIdStr);
-                }
-
-                return true;
-            } catch (Exception e) {
-                log.error("更新文章失败", e);
-                throw new BusinessException(ResponseCodeEnum.SYSTEM_ERROR);
+        try {
+            // 1. 更新 MySQL fs_article
+            FsArticle fsArticle = new FsArticle();
+            fsArticle.setId(articleDTO.getId());
+            fsArticle.setTitle(articleDTO.getTitle());
+            if (StringUtils.isNotBlank(articleDTO.getPicture())) {
+                //fsArticle.setPicture(articleDTO.getPicture());
             }
+            // 简介
+            fsArticle.setContent(articleDTO.getContent().length() > 200 ? articleDTO.getContent().substring(0, 200) : articleDTO.getContent());
+            fsArticle.setUpdateUser(userId);
+            fsArticle.setUpdateTime(new Date());
+
+            fsArticleService.updateById(fsArticle);
+
+            // 2. 更新 MongoDB
+            Query query = new Query(Criteria.where("articleId").is(articleDTO.getId()));
+            Update update = new Update();
+            update.set("articleHtml", articleDTO.getHtml());
+            update.set("articleMarkdown", articleDTO.getMarkdown());
+            mongoUtil.updateFirst(query, update, "bbs_article_markdown_info");
+
+            // 3. 更新标签
+            // 先删除旧标签关联
+            fsArticleLabelService.remove(new LambdaQueryWrapper<FsArticleLabel>()
+                    .eq(FsArticleLabel::getArticleId, articleDTO.getId()));
+
+            // 再添加新标签
+            if (labelIds != null && !labelIds.isEmpty()) {
+                fsArticleLabelService.saveBatchByArticleIdAndLabelIds(articleDTO.getId(), labelIds, userIdStr);
+            }
+
+            return true;
+        } catch (Exception e) {
+            log.error("更新文章失败", e);
+            throw new BusinessException(ResponseCodeEnum.SYSTEM_ERROR);
+        }
     }
 
     @Override
@@ -536,7 +527,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public PageResponse<ArticleDTO> getLikesArticle(LikeSearchVo likeSearchVo) throws ExecutionException, InterruptedException {
+    public PageResponse<ArticleDTO> getLikesArticle(LikeSearchVo likeSearchVo) throws
+            ExecutionException, InterruptedException {
         String userID = GlobalContext.get().toString();
         if (likeSearchVo.getLikeUser() == null) {
             throw new BusinessException(ResponseCodeEnum.BAD_REQUEST);
@@ -560,7 +552,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public R<ArticleDTO> getArticleByLabelId(GetArticleInfoVo getArticleInfoVo) throws ExecutionException, InterruptedException {
+    public R<ArticleDTO> getArticleByLabelId(GetArticleInfoVo getArticleInfoVo) throws
+            ExecutionException, InterruptedException {
         //检查参数
         if (getArticleInfoVo == null || getArticleInfoVo.getId() == null) {
             throw new BusinessException(ResponseCodeEnum.BAD_REQUEST);
@@ -578,7 +571,8 @@ public class ArticleServiceImpl implements ArticleService {
     }
 
     @Override
-    public PageResponse<ArticleDTO> getPersonalArticles(ArticleSearchDTO articleSearchDTO, ArticleStateEnum articleStateEnum) {
+    public PageResponse<ArticleDTO> getPersonalArticles(ArticleSearchDTO articleSearchDTO, ArticleStateEnum
+            articleStateEnum) {
         //判断是否是本人在操作
         boolean equals = GlobalContext.get().toString().equals(articleSearchDTO.getCreateUser().toString());
         if (!equals) {
@@ -991,7 +985,8 @@ public class ArticleServiceImpl implements ArticleService {
         }
     }
 
-    private List<ArticleDTO> getArticleDTOList(List<String> articleIds, String userId) throws ExecutionException, InterruptedException {
+    private List<ArticleDTO> getArticleDTOList(List<String> articleIds, String userId) throws
+            ExecutionException, InterruptedException {
         if (articleIds == null || articleIds.isEmpty()) {
             return Collections.emptyList();
         }

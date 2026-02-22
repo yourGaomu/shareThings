@@ -1,6 +1,7 @@
 package com.zhangzc.milvusspringbootstart.config;
 
 
+import com.zhangzc.milvusspringbootstart.config.property.MilvusProperty;
 import org.dromara.milvus.plus.config.MilvusPropertiesConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -11,7 +12,7 @@ import org.springframework.context.annotation.Configuration;
 @EnableConfigurationProperties(MilvusProperty.class)
 public class milvusConfig {
     @Bean
-    @ConditionalOnProperty(prefix = "zhang",name = "enable",value = "true")
+    @ConditionalOnProperty(prefix = "zhang.enable",value = "true")
     public MilvusPropertiesConfiguration milvusPropertiesConfiguration(MilvusProperty milvusProperty){
         MilvusPropertiesConfiguration milvusPropertiesConfiguration = new MilvusPropertiesConfiguration();
 

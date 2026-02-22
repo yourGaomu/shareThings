@@ -200,7 +200,73 @@ public class MinioUtil {
         return url;
     }
 
+    /**
+     * 上传文件至临时存储桶 (Temporarystorage)
+     * 路径格式：/projectPrefix/日期/时间戳_UUID.后缀
+     *
+     * @param file          上传的文件
+     * @param projectPrefix 项目目录前缀 (例如: shareThing)
+     * @return 文件的访问 URL
+     * @throws Exception
+     */
+    public String uploadTemporaryFile(MultipartFile file, String projectPrefix) throws Exception {
+        // 判断文件是否为空
+        if (file == null || file.getSize() == 0) {
+            log.error("==> 上传文件异常：文件大小为空 ...");
+            throw new RuntimeException("文件大小不能为空");
+        }
 
+        InputStream inputStream = file.getInputStream();
+        String originalFileName = file.getOriginalFilename();
+        String contentType = file.getContentType();
+        long size = file.getSize();
 
+        // 临时存储桶名称
+        String bucketName = "temporarystorage";
+
+        // 获取当前时间
+        LocalDateTime now = LocalDateTime.now();
+
+        // 时间戳格式（用于文件名，移除非法字符）
+        DateTimeFormatter timestampFormatter = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
+        String timestamp = now.format(timestampFormatter);
+
+        // 日期文件夹格式（用于组织文件）
+        DateTimeFormatter dateFolderFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd");
+        String dateFolder = now.format(dateFolderFormatter);
+
+        // 生成无横线的UUID
+        String uuid = UUID.randomUUID().toString().replace("-", "");
+
+        // 安全获取文件后缀
+        String suffix = "";
+        if (originalFileName != null && originalFileName.contains(".")) {
+            suffix = originalFileName.substring(originalFileName.lastIndexOf("."));
+        }
+
+        // 构建完整对象名：projectPrefix/日期文件夹/时间戳_UUID.后缀
+        // 例如：shareThing/2023-10-27/20231027_101010_uuid.jpg
+        String objectName = projectPrefix + "/" + dateFolder + "/" + timestamp + "_" + uuid + suffix;
+
+        log.info("==> 开始上传文件至 Minio 临时桶: {}, ObjectName: {}", bucketName, objectName);
+
+        // 上传文件至 Minio
+        try {
+            minioClient.putObject(PutObjectArgs.builder()
+                    .bucket(bucketName)
+                    .object(objectName)
+                    .stream(inputStream, size, -1)
+                    .contentType(contentType)
+                    .build());
+        } catch (Exception e) {
+            log.error("==> 上传文件至 Minio 临时桶失败: {}", e.getMessage());
+            throw new RuntimeException("上传文件至 Minio 临时桶失败: " + e.getMessage());
+        }
+
+        // 返回文件的访问链接
+        String url = String.format("%s/%s/%s", minioProperties.getEndpoint(), bucketName, objectName);
+        log.info("==> 上传文件至 Minio 临时桶成功，访问路径: {}", url);
+        return url;
+    }
 
 }

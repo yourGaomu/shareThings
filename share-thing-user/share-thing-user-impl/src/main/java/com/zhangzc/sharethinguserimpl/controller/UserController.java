@@ -11,6 +11,8 @@ import com.zhangzc.sharethinguserimpl.pojo.vo.UserIdRequest;
 import com.zhangzc.sharethinguserimpl.pojo.vo.UserRightsDTO;
 import com.zhangzc.sharethinguserimpl.pojo.vo.UserSearchDTO;
 import com.zhangzc.sharethinguserimpl.service.UserService;
+import com.zhangzc.sharethinguserimpl.pojo.vo.UserFollowCountDTO;
+import com.zhangzc.sharethinguserimpl.pojo.vo.UserOperateCountDTO;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;
@@ -25,6 +27,19 @@ public class UserController {
     private final UserService userService;
     private final EncodeUtil encodeUtil;
 
+    @PostMapping("/updateFollowState")
+    public R<String> updateFollowState(@RequestBody Map<String, String> userId) {
+        if (!userId.containsKey("toUser")) {
+            throw new BusinessException(ResponseCodeEnum.BAD_REQUEST);
+        }
+        else {
+            String toUser = userId.get("toUser");
+            userService.updateFollowState(toUser);
+        }
+        return R.ok("操作成功");
+
+    }
+
     @PostMapping("getCurrentUserRights")
     public com.zhangzc.sharethingscommon.utils.R<UserRightsDTO> getCurrentUserRights() {
         UserRightsDTO result = userService.getCurrentUserRights();
@@ -32,13 +47,13 @@ public class UserController {
     }
 
     @PostMapping("/updateLikeState")
-    public R<String> likeArticle(@RequestBody Map<String,String> articleId) {
+    public R<String> likeArticle(@RequestBody Map<String, String> articleId) {
         Object o = GlobalContext.get();
         if (o == null) {
             throw new BusinessException(ResponseCodeEnum.USER_NOT_FOUND);
         }
         String userId = (String) o;
-        userService.likeArticle(articleId.get("articleId"),userId);
+        userService.likeArticle(articleId.get("articleId"), userId);
         return R.ok("用户点赞文章成功");
     }
 
@@ -75,5 +90,33 @@ public class UserController {
     @PostMapping("/getUserActive")
     public R<Boolean> getUserActive(@RequestBody UserIdRequest userIdRequest) {
         return R.ok(true);
+    }
+
+    @PostMapping("/getUserOperateCount")
+    public R<UserOperateCountDTO> getUserOperateCount(@RequestBody UserIdRequest userIdRequest) {
+        if (userIdRequest == null || userIdRequest.getUserId() == null || userIdRequest.getUserId().isEmpty()) {
+            throw new IllegalArgumentException("UserId不能为空");
+        }
+        String userid;
+        try {
+            userid = encodeUtil.decryptRaw(userIdRequest.getUserId());
+        } catch (Exception e) {
+            userid = userIdRequest.getUserId();
+        }
+        return R.ok(userService.getUserOperateCount(userid));
+    }
+
+    @PostMapping("/getFollowCount")
+    public R<UserFollowCountDTO> getFollowCount(@RequestBody UserIdRequest userIdRequest) {
+        if (userIdRequest == null || userIdRequest.getUserId() == null || userIdRequest.getUserId().isEmpty()) {
+            throw new IllegalArgumentException("UserId不能为空");
+        }
+        String userid;
+        try {
+            userid = encodeUtil.decryptRaw(userIdRequest.getUserId());
+        } catch (Exception e) {
+            userid = userIdRequest.getUserId();
+        }
+        return R.ok(userService.getFollowCount(userid));
     }
 }

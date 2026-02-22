@@ -11,4 +11,7 @@ interface UserService {
     fun getUserInfo(userId: String): com.zhangzc.sharethinguserimpl.pojo.vo.UserForumDTO
     fun getHotAuthorsList(userSearchDTO: com.zhangzc.sharethinguserimpl.pojo.vo.UserSearchDTO): com.zhangzc.sharethingscommon.utils.PageResponse<com.zhangzc.sharethinguserimpl.pojo.vo.UserForumDTO>
     fun likeArticle(articleId: String, userId: String)
+    fun getUserOperateCount(userId: String): com.zhangzc.sharethinguserimpl.pojo.vo.UserOperateCountDTO
+    fun getFollowCount(userId: String): com.zhangzc.sharethinguserimpl.pojo.vo.UserFollowCountDTO
+    fun updateFollowState(toUser: String)
 }

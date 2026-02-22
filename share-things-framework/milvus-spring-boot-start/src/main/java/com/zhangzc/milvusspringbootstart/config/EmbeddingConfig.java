@@ -1,16 +1,14 @@
 package com.zhangzc.milvusspringbootstart.config;
 
+import com.zhangzc.milvusspringbootstart.config.property.EmbeddingProperty;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SentenceSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SizeSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SliceCoreService;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
-import lombok.Getter;
-import lombok.Setter;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
-import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -20,7 +18,7 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class EmbeddingConfig {
 
-    @ConditionalOnProperty(prefix = "zhang.milvus", name = "enable", value = "true")
+    @ConditionalOnProperty(prefix = "zhang.milvus.enable", value = "true")
     @Bean
     public EmbeddingModel embeddingModel(EmbeddingProperty embeddingProperty) {
         return OpenAiEmbeddingModel.builder()
@@ -33,7 +31,7 @@ public class EmbeddingConfig {
 
     @Bean
     @ConditionalOnMissingBean(SliceCoreService.class)
-    public SliceCoreService sliceCoreService(EmbeddingModel embeddingModel, EmbeddingProperty embeddingProperty) {
+    public SliceCoreService sliceCoreService(EmbeddingProperty embeddingProperty) {
         log.info("用户采用自带的嵌入模式");
         if (embeddingProperty.getSliceMode().equals(EmbeddingProperty.SliceDefaultMode.SIZE.getMode())) {
             log.info("用户使用的分块模式是根据字数来分块");

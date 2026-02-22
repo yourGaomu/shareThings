@@ -1,8 +1,7 @@
-package com.zhangzc.milvusspringbootstart.config;
+package com.zhangzc.milvusspringbootstart.config.property;
 
 import lombok.Data;
 import lombok.Getter;
-import lombok.Setter;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "zhang.embedding")

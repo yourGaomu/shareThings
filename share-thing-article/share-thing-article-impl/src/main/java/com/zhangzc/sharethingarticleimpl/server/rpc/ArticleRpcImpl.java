@@ -104,13 +104,35 @@ public class ArticleRpcImpl implements ArticleRpc {
 
     @Override
     public List<ArticleDTO> getArticleDtoByArticleIds(List<String> articleIds) {
-        return fsArticleService.lambdaQuery()
-                .eq(FsArticle::getState, 1)
-                .eq(FsArticle::getIsDeleted, 0)
-                .in(FsArticle::getId, articleIds).list().stream().map(article -> {
+        if (CollectionUtils.isEmpty(articleIds)) {
+            return Collections.emptyList();
+        }
+        List<FsArticle> list = fsArticleService.lambdaQuery().in(FsArticle::getId, articleIds).list();
+        return list.stream().map(fsArticle -> {
             ArticleDTO articleDTO = new ArticleDTO();
-            BeanUtils.copyProperties(article, articleDTO);
+            BeanUtils.copyProperties(fsArticle, articleDTO);
             return articleDTO;
-        }).toList();
+        }).collect(Collectors.toList());
+    }
+
+    @Override
+    public Long getArticleCountByUserId(Long userId) {
+        // 先从Redis获取
+        String redisKey = "ArticleCount:" + userId;
+        Object countObj = redisUtil.get(redisKey);
+        if (countObj != null) {
+            return Long.parseLong(countObj.toString());
+        }
+
+        // Redis不存在，查询数据库
+        long count = fsArticleService.lambdaQuery()
+                .eq(FsArticle::getCreateUser, userId)
+                .eq(FsArticle::getIsDeleted, 0) // 确保只统计未删除的
+                .count();
+
+        // 存入Redis，设置过期时间（例如5分钟）
+        redisUtil.set(redisKey, String.valueOf(count), 300);
+
+        return count;
     }
 }

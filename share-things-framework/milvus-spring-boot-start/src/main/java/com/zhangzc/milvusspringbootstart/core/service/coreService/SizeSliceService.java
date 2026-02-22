@@ -1,6 +1,6 @@
 package com.zhangzc.milvusspringbootstart.core.service.coreService;
 
-import com.zhangzc.milvusspringbootstart.config.EmbeddingProperty;
+import com.zhangzc.milvusspringbootstart.config.property.EmbeddingProperty;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.apache.commons.lang3.StringUtils;
