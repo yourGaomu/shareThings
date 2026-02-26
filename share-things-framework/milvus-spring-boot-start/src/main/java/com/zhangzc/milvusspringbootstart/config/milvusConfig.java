@@ -2,24 +2,27 @@ package com.zhangzc.milvusspringbootstart.config;
 
 
 import com.zhangzc.milvusspringbootstart.config.property.MilvusProperty;
+import io.milvus.v2.client.ConnectConfig;
+import io.milvus.v2.client.MilvusClientV2;
 import org.dromara.milvus.plus.config.MilvusPropertiesConfiguration;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 
 @Configuration
 @EnableConfigurationProperties(MilvusProperty.class)
 public class milvusConfig {
     @Bean
-    @ConditionalOnProperty(prefix = "zhang.enable",value = "true")
+    @Primary
+    @ConditionalOnProperty(prefix = "zhang.milvus", name = "enable", havingValue = "true")
     public MilvusPropertiesConfiguration milvusPropertiesConfiguration(MilvusProperty milvusProperty){
         MilvusPropertiesConfiguration milvusPropertiesConfiguration = new MilvusPropertiesConfiguration();
 
         milvusPropertiesConfiguration.setBanner(false);
         //是否开启
         milvusPropertiesConfiguration.setEnable(milvusProperty.getEnable());
-
         //数据库的名称
         milvusPropertiesConfiguration.setDbName(milvusProperty.getDbName());
         //实体类所在的包
@@ -35,13 +38,15 @@ public class milvusConfig {
         //用户名
         milvusPropertiesConfiguration.setUsername(milvusProperty.getUsername());
         //token
-        milvusPropertiesConfiguration.setToken(milvusProperty.getToken());
+        //milvusPropertiesConfiguration.setToken(milvusProperty.getToken());
         //
         milvusPropertiesConfiguration.setUri(milvusProperty.getUri());
 
         return  milvusPropertiesConfiguration;
 
     }
+
+
 
 
 

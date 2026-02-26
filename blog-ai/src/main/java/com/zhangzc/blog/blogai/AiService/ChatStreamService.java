@@ -10,11 +10,7 @@ import reactor.core.publisher.Flux;
 
 
 @AiService(
-        wiringMode = AiServiceWiringMode.EXPLICIT,
-        chatModel = "openAiChatModel",
-        streamingChatModel = "openAiStreamingChatModel",
-        chatMemoryProvider = "chatMemoryProvider",
-        tools = "taiServiceTool"
+        wiringMode = AiServiceWiringMode.EXPLICIT
 )
 public interface ChatStreamService {
     @SystemMessage(fromResource= "systemMessage.txt")

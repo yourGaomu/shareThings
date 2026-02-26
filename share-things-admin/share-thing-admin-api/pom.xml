@@ -26,7 +26,7 @@
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
 
-        <!-- Bootstrap上下文支持（加载配置中心配置） -->
+        <!-- Bootstrap上下文支持（加载配置中心配置�?-->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
@@ -54,7 +54,7 @@
             <version>3.3.3</version>
         </dependency>
 
-        <!-- 显式指定 Nacos Client（可选但推荐） -->
+        <!-- 显式指定 Nacos Client（可选但推荐�?-->
         <dependency>
             <groupId>com.alibaba.nacos</groupId>
             <artifactId>nacos-client</artifactId>
@@ -65,13 +65,11 @@
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
-            <version>2022.0.0.0-RC2</version> <!-- ✅ 支持 Spring Boot 3 -->
         </dependency>
 
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
-            <version>2022.0.0.0-RC2</version> <!-- ✅ -->
         </dependency>
 
 
@@ -145,3 +143,4 @@
     </build>
 
 </project>
+

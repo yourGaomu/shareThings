@@ -14,6 +14,8 @@ public class AiMessage {
     private String qq;
     private Long modelId;
     @Nullable
+    private String sessionId;
+    @Nullable
     private Long visionModelId;
     @Nullable
     private String imageUrl;

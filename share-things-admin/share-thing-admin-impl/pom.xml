@@ -46,7 +46,7 @@
             <artifactId>spring-boot-starter</artifactId>
         </dependency>
 
-        <!-- MySQL 驱动，供 Druid 初始化使用 -->
+        <!-- MySQL 驱动，供 Druid 初始化使�?-->
         <dependency>
             <groupId>mysql</groupId>
             <artifactId>mysql-connector-java</artifactId>
@@ -124,3 +124,4 @@
     </build>
 
 </project>
+

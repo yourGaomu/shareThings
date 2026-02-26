@@ -16,6 +16,9 @@ spring:
         password: nacos
         file-extension: yaml
         shared-configs: # 共享配置
+          - data-id: milvus_embedding.yaml
+            group: milvus
+            refresh: true
           - data-id: share_filter.yaml
             group: filter
             refresh: true
@@ -45,6 +48,6 @@ dubbo:
       namespace: 097517a7-1b6f-4b1e-80d0-070c3465fc77
       username: nacos
       password: nacos
-    register-mode: instance
+    register-mode: all
 server:
   port: 9208

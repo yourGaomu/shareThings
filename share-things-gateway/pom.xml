@@ -12,6 +12,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <spring-boot.version>3.0.2</spring-boot.version>
+        <spring-cloud.version>2022.0.3</spring-cloud.version>
+        <spring-cloud-alibaba.version>2022.0.0.0</spring-cloud-alibaba.version>
         <mysql-connector-java.version>8.0.29</mysql-connector-java.version>
         <druid.version>1.2.21</druid.version>
     </properties>
@@ -27,21 +29,18 @@
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-gateway</artifactId>
-            <version>4.0.0</version>
         </dependency>
 
         <!-- 负载均衡 -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-loadbalancer</artifactId>
-            <version>4.0.0</version>
         </dependency>
 
-        <!-- Bootstrap上下文支持（加载配置中心配置） -->
+        <!-- Bootstrap上下文支持（加载配置中心配置�?-->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
-            <version>4.0.0</version>
         </dependency>
 
 
@@ -65,7 +64,7 @@
             <version>3.3.3</version>
         </dependency>
 
-        <!-- 显式指定 Nacos Client（可选但推荐） -->
+        <!-- 显式指定 Nacos Client（可选但推荐�?-->
         <dependency>
             <groupId>com.alibaba.nacos</groupId>
             <artifactId>nacos-client</artifactId>
@@ -76,13 +75,13 @@
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-config</artifactId>
-            <version>2022.0.0.0-RC2</version> <!-- ✅ 支持 Spring Boot 3 -->
+            <version>${spring-cloud-alibaba.version}</version> <!-- 兼容 Spring Boot 3.0.x -->
         </dependency>
 
         <dependency>
             <groupId>com.alibaba.cloud</groupId>
             <artifactId>spring-cloud-starter-alibaba-nacos-discovery</artifactId>
-            <version>2022.0.0.0-RC2</version> <!-- ✅ -->
+            <version>${spring-cloud-alibaba.version}</version>
         </dependency>
 
 <!--        <dependency>
@@ -127,7 +126,7 @@
             </exclusions>
 
         </dependency>
-        <!-- Sa-Token 整合 Redis （使用 jackson 序列化方式） -->
+        <!-- Sa-Token 整合 Redis （使�?jackson 序列化方式） -->
         <dependency>
             <groupId>cn.dev33</groupId>
             <artifactId>sa-token-redis-jackson</artifactId>
@@ -184,6 +183,13 @@
                 <type>pom</type>
                 <scope>import</scope>
             </dependency>
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
         </dependencies>
     </dependencyManagement>
 
@@ -220,3 +226,4 @@
     </build>
 
 </project>
+

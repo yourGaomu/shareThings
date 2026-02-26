@@ -26,7 +26,7 @@
             <artifactId>spring-boot-starter-web</artifactId>
         </dependency>
 
-        <!--视频截取第一帧-->
+        <!-- 视频截取第一帧 -->
         <dependency>
             <groupId>org.bytedeco</groupId>
             <artifactId>javacv</artifactId>
@@ -45,7 +45,7 @@
         </dependency>
 
 
-        <!-- 对象存储 Minio -->
+        <!-- 瀵硅薄瀛樺�?Minio -->
         <dependency>
             <groupId>io.minio</groupId>
             <artifactId>minio</artifactId>
@@ -113,3 +113,4 @@
     </build>
 
 </project>
+

@@ -12,7 +12,6 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @MapperScan("com.zhangzc.blog.blogai.Mapper")
 @SpringBootApplication
 @EnableAspectJAutoProxy // 开启 AOP 代理
-
 @EnableDubbo
 @EnableDiscoveryClient
 public class BlogAiApplication {

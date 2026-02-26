@@ -15,6 +15,12 @@ spring:
         password: nacos
         file-extension: yaml
         shared-configs: # 共享配置
+          - data-id: share_all_leaf.yaml
+            group: leaf
+            refresh: true
+          - data-id: share_ai.yaml
+            group: mysql
+            refresh: true
           - data-id: share_milvus.yaml
             group: milvus
             refresh: true
@@ -52,4 +58,4 @@ dubbo:
       namespace: 097517a7-1b6f-4b1e-80d0-070c3465fc77
       username: nacos
       password: nacos
-    register-mode: instance
+    register-mode: all

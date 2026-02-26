@@ -22,7 +22,7 @@
     <dependencies>
 
 
-        <!-- Bootstrap上下文支持（加载配置中心配置） -->
+        <!-- Bootstrap上下文支持（加载配置中心配置�?-->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-bootstrap</artifactId>
@@ -79,3 +79,4 @@
     </build>
 
 </project>
+

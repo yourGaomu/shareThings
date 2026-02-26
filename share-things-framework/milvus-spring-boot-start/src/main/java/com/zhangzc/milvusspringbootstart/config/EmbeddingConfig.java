@@ -4,6 +4,8 @@ import com.zhangzc.milvusspringbootstart.config.property.EmbeddingProperty;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SentenceSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SizeSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SliceCoreService;
+import com.zhangzc.milvusspringbootstart.core.service.SliceService;
+import com.zhangzc.milvusspringbootstart.utills.EmbeddingUtil;
 import dev.langchain4j.model.embedding.EmbeddingModel;
 import dev.langchain4j.model.openai.OpenAiEmbeddingModel;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +20,7 @@ import org.springframework.context.annotation.Configuration;
 @Slf4j
 public class EmbeddingConfig {
 
-    @ConditionalOnProperty(prefix = "zhang.milvus.enable", value = "true")
+    @ConditionalOnProperty(prefix = "zhang.milvus", name = "enable", havingValue = "true")
     @Bean
     public EmbeddingModel embeddingModel(EmbeddingProperty embeddingProperty) {
         return OpenAiEmbeddingModel.builder()
@@ -42,5 +44,12 @@ public class EmbeddingConfig {
         } else {
             throw new ClassCastException("用户没有提供自定义的分片方法或者系统自带的分片方法有误");
         }
+    }
+
+
+    @Bean
+    @ConditionalOnMissingBean(EmbeddingUtil.class)
+    public EmbeddingUtil embeddingUtil(EmbeddingModel embeddingModel, SliceService sliceService) {
+        return new EmbeddingUtil(embeddingModel, sliceService);
     }
 }

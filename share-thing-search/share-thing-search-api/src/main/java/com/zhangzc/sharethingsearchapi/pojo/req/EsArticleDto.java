@@ -1,8 +1,13 @@
 package com.zhangzc.sharethingsearchapi.pojo.req;
 
+import lombok.Data;
+
 import java.util.List;
 
+@Data
 public class EsArticleDto {
+
+    private String id;
 
     private String title;
 

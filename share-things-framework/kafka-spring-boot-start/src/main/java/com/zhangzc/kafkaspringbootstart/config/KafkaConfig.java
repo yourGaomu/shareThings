@@ -238,9 +238,14 @@ public class KafkaConfig {
         return new KafkaUtills(kafkaTemplate);
     }
 
-    @Configuration
+    @Bean
     @ConditionalOnClass(name = "javax.sql.DataSource")
     @ConditionalOnBean(type = "javax.sql.DataSource")
+    public KafkaRecordMybatisAutoConfig kafkaRecordMybatisAutoConfig() {
+        return new KafkaRecordMybatisAutoConfig();
+    }
+
+    @Configuration
     @MapperScan("com.zhangzc.kafkaspringbootstart.mapper")
     @ComponentScan(basePackages = "com.zhangzc.kafkaspringbootstart.core.service.impl")
     static class KafkaRecordMybatisAutoConfig {

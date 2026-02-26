@@ -48,7 +48,7 @@
             <artifactId>lombok</artifactId>
         </dependency>
 
-        <!-- 阿里云短信发送 -->
+        <!-- 阿里云短信发�?-->
         <dependency>
             <groupId>com.aliyun</groupId>
             <artifactId>dypnsapi20170525</artifactId>
@@ -111,3 +111,4 @@
     </build>
 
 </project>
+

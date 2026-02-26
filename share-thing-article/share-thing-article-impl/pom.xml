@@ -123,19 +123,19 @@
         <dependency>
             <groupId>org.dromara.easy-es</groupId>
             <artifactId>easy-es-boot-starter</artifactId>
-            <version>3.0.0</version> <!-- EE2.1.0+ 版本，符合官方要求 -->
+            <version>3.0.0</version> <!-- EE2.1.0+ 版本，符合官方要�?-->
             <exclusions>
-                <!-- 排除 Easy-ES 内置的 ES 核心依赖，避免冲突 -->
+                <!-- 排除 Easy-ES 内置�?ES 核心依赖，避免冲�?-->
                 <exclusion>
                     <groupId>org.elasticsearch</groupId>
                     <artifactId>elasticsearch</artifactId>
                 </exclusion>
-                <!-- 排除 Easy-ES 内置的 RestHighLevelClient，后续手动指定 7.17.8 -->
+                <!-- 排除 Easy-ES 内置�?RestHighLevelClient，后续手动指�?7.17.8 -->
                 <exclusion>
                     <groupId>org.elasticsearch.client</groupId>
                     <artifactId>elasticsearch-rest-high-level-client</artifactId>
                 </exclusion>
-                <!-- 排除 Easy-ES 内置的 Rest 客户端基础依赖 -->
+                <!-- 排除 Easy-ES 内置�?Rest 客户端基础依赖 -->
                 <exclusion>
                     <groupId>org.elasticsearch.client</groupId>
                     <artifactId>elasticsearch-rest-client</artifactId>
@@ -143,21 +143,21 @@
             </exclusions>
         </dependency>
 
-        <!-- 1. ES 核心依赖（官方要求 7.17.8） -->
+        <!-- 1. ES 核心依赖（官方要�?7.17.8�?-->
         <dependency>
             <groupId>org.elasticsearch</groupId>
             <artifactId>elasticsearch</artifactId>
             <version>7.17.8</version>
         </dependency>
 
-        <!-- 2. RestHighLevelClient（官方要求 7.17.8，操作 ES 集群的核心） -->
+        <!-- 2. RestHighLevelClient（官方要�?7.17.8，操�?ES 集群的核心） -->
         <dependency>
             <groupId>org.elasticsearch.client</groupId>
             <artifactId>elasticsearch-rest-high-level-client</artifactId>
             <version>7.17.8</version>
         </dependency>
 
-        <!-- 3. Rest 客户端基础依赖（7.17.8，与 HighLevel 版本一致） -->
+        <!-- 3. Rest 客户端基础依赖�?.17.8，与 HighLevel 版本一致） -->
         <dependency>
             <groupId>org.elasticsearch.client</groupId>
             <artifactId>elasticsearch-rest-client</artifactId>
@@ -375,3 +375,4 @@
     </build>
 
 </project>
+

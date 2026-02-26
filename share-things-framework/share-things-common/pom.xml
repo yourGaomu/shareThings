@@ -26,10 +26,7 @@
             <version>0.0.1-SNAPSHOT</version>
         </dependency>
 
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-web</artifactId>
-        </dependency>
+
 
         <dependency>
             <groupId>org.projectlombok</groupId>
@@ -89,4 +86,14 @@
         </plugins>
     </build>
 
+    <profiles>
+        <profile>
+            <id>boot-3.3</id>
+            <properties>
+                <spring-boot.version>3.3.0</spring-boot.version>
+            </properties>
+        </profile>
+    </profiles>
+
 </project>
+
