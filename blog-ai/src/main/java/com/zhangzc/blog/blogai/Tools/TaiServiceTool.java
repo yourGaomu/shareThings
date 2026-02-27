@@ -28,8 +28,8 @@ public class TaiServiceTool {
                                        @P("用户想要查找的文献的索引,比如“title_vct，content_vct,summary_vct，这三个其中一个") String index) {
         log.info("Tool findArt called with keyword: {}, index: {}", keyWord, index);
         try {
-            // 调用RPC服务进行向量搜索
-            List<EsArticleDto> rpcResults = esRpc.vectorSearch(keyWord, index);
+            // 使用混合检索 (Hybrid Search)
+            List<EsArticleDto> rpcResults = esRpc.hybridSearch(keyWord);
             
             if (rpcResults != null && !rpcResults.isEmpty()) {
                 log.info("Tool findArt found {} results via RPC", rpcResults.size());

@@ -2,10 +2,11 @@ package com.zhangzc.sharethingsearchapi.pojo.req;
 
 import lombok.Data;
 
+import java.io.Serializable;
 import java.util.List;
 
 @Data
-public class EsArticleDto {
+public class EsArticleDto implements Serializable {
 
     private String id;
 
@@ -36,5 +37,11 @@ public class EsArticleDto {
     private Long commentCount;
 
     private Integer top;
+
+    /**
+     * 搜索相关性分数
+     */
+    private Double score;
+
 
 }

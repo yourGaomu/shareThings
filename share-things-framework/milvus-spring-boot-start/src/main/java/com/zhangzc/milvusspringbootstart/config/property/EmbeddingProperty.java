@@ -14,13 +14,13 @@ public class EmbeddingProperty {
     private Integer dimensions;
     private Integer defaultSliceSize = 2048;
     private String sliceMode = "sentence";
-
-
+    private Integer sliceOverlap = 200;
 
     @Getter
     public enum SliceDefaultMode{
         SENTENCE("sentence"),
-        SIZE("size");
+        SIZE("size"),
+        RECURSIVE("recursive");
         private String mode;
         SliceDefaultMode(String mode) {
             this.mode=mode;

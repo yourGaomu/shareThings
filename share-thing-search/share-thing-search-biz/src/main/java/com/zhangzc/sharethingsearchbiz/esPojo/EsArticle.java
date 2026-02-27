@@ -11,9 +11,14 @@ import org.dromara.easyes.annotation.rely.FieldType;
 import java.util.Date;
 import java.util.List;
 
+import org.dromara.easyes.annotation.Score;
+
 @Data
 @IndexName("article_index")
 public class EsArticle {
+    @Score
+    private Float score;
+
     @IndexId
     @IndexField(fieldType = FieldType.KEYWORD)
     private String id;

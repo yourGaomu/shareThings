@@ -1,6 +1,7 @@
 package com.zhangzc.sharethingsearchbiz.service.rpc;
 
 import com.zhangzc.milvusspringbootstart.utills.EmbeddingUtil;
+
 import com.zhangzc.sharethingsearchapi.pojo.req.EsArticleDto;
 import com.zhangzc.sharethingsearchapi.rpc.EsRpc;
 import com.zhangzc.sharethingsearchbiz.esMapper.EsArticleMapper;
@@ -22,6 +23,19 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
+
+import com.zhangzc.sharethingsearchbiz.utils.HybridSearchUtil;
+
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadPoolExecutor;
+import org.springframework.scheduling.concurrent.ThreadPoolTaskExecutor;
+
+import dev.langchain4j.data.segment.TextSegment;
+import dev.langchain4j.model.scoring.ScoringModel;
+import java.util.Comparator;
+import java.util.Objects;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @DubboService
 @RequiredArgsConstructor
@@ -30,6 +44,11 @@ public class EsRpcImpl implements EsRpc {
     private final EsArticleMapper esArticleMapper;
     private final MilvusArticleMapper milvusArticleMapper;
     private final EmbeddingUtil embeddingUtil;
+    private final ThreadPoolTaskExecutor threadPoolTaskExecutor;
+    
+    // 可选注入，如果未开启 Rerank 则为 null
+    @Autowired(required = false)
+    private ScoringModel scoringModel;
 
     @Override
     public Long addArticles(List<EsArticleDto> esArticleDto) {
@@ -125,6 +144,10 @@ public class EsRpcImpl implements EsRpc {
         return list.stream().map(esArticle -> {
             EsArticleDto esArticleDto = new EsArticleDto();
             BeanUtils.copyProperties(esArticle, esArticleDto);
+            // 映射分数
+            if (esArticle.getScore() != null) {
+                esArticleDto.setScore(Double.valueOf(esArticle.getScore()));
+            }
             return esArticleDto;
         }).toList();
     }
@@ -156,18 +179,118 @@ public class EsRpcImpl implements EsRpc {
                 return List.of();
             }
 
-            List<MilvusArticle> searchResult =query.getData().stream().map(MilvusResult::getEntity).toList();
+            List<MilvusResult<MilvusArticle>> searchResult = query.getData();
             // 4. Convert to DTO
-            return searchResult.stream().map(article -> {
+            return searchResult.stream().map(result -> {
+                MilvusArticle article = result.getEntity();
                 EsArticleDto dto = new EsArticleDto();
                 BeanUtils.copyProperties(article, dto);
                 // Map content back to contentHtmlPlain
                 dto.setContentHtmlPlain(article.getContent());
+                // 设置向量搜索分数 (Cosine Similiarity: 越大越相关)
+                if (result.getDistance() != null) {
+                    dto.setScore(result.getDistance().doubleValue());
+                }
                 return dto;
             }).toList();
         } catch (Exception e) {
             log.error("Error in vectorSearch", e);
         }
         return Collections.emptyList();
+    }
+
+    @Override
+    public List<EsArticleDto> hybridSearch(String keyword) {
+        // 1. ES 关键词检索 (Top 20)
+        CompletableFuture<List<EsArticleDto>> esFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                List<EsArticleDto> esResults = this.search(keyword);
+                if (esResults.size() > 20) {
+                    return esResults.subList(0, 20);
+                }
+                return esResults;
+            } catch (Exception e) {
+                log.error("Hybrid Search - ES failed", e);
+                return Collections.emptyList();
+            }
+        }, threadPoolTaskExecutor);
+
+        // 2. Milvus 向量检索 (并行查 summary 和 title)
+        CompletableFuture<List<EsArticleDto>> summaryVectorFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                List<EsArticleDto> results = this.vectorSearch(keyword, "summary_vct");
+                return results != null ? results : Collections.emptyList();
+            } catch (Exception e) {
+                log.error("Hybrid Search - Vector (summary) failed", e);
+                return Collections.emptyList();
+            }
+        }, threadPoolTaskExecutor);
+
+        CompletableFuture<List<EsArticleDto>> titleVectorFuture = CompletableFuture.supplyAsync(() -> {
+            try {
+                List<EsArticleDto> results = this.vectorSearch(keyword, "title_vct");
+                return results != null ? results : Collections.emptyList();
+            } catch (Exception e) {
+                log.error("Hybrid Search - Vector (title) failed", e);
+                return Collections.emptyList();
+            }
+        }, threadPoolTaskExecutor);
+
+        // 3. 等待所有任务完成并合并结果
+        try {
+            CompletableFuture.allOf(esFuture, summaryVectorFuture, titleVectorFuture).join();
+            
+            List<EsArticleDto> esResults = esFuture.get();
+            List<EsArticleDto> vectorResults = new ArrayList<>();
+            vectorResults.addAll(summaryVectorFuture.get());
+            vectorResults.addAll(titleVectorFuture.get());
+
+            // 4. RRF 融合排序 (获取候选集 Top 30)
+            List<EsArticleDto> candidates = HybridSearchUtil.rrfMerge(esResults, vectorResults, 30);
+            
+            // 5. 重排序 (Rerank)
+            if (scoringModel != null && !candidates.isEmpty()) {
+                try {
+                    // 构建 TextSegment 列表
+                    List<TextSegment> segments = candidates.stream()
+                            .map(dto -> {
+                                String text = dto.getContentHtmlPlain();
+                                if (text == null) text = "";
+                                // 拼接 title 和 summary 增强上下文
+                                if (dto.getTitle() != null) text = dto.getTitle() + "\n" + text;
+                                if (dto.getSummary() != null) text = dto.getSummary() + "\n" + text;
+                                // 截断文本防止超过模型限制 (假设 1000 字符)
+                                if (text.length() > 1000) text = text.substring(0, 1000);
+                                return TextSegment.from(text);
+                            })
+                            .toList();
+
+                    // 调用模型打分
+                    List<Double> scores = scoringModel.scoreAll(segments, keyword).content();
+                    
+                    // 将分数设置回 DTO
+                    for (int i = 0; i < candidates.size(); i++) {
+                        candidates.get(i).setScore(scores.get(i));
+                    }
+                    
+                    // 根据新分数重新排序
+                    candidates.sort(Comparator.comparing(EsArticleDto::getScore).reversed());
+                    
+                    log.info("Rerank completed for {} candidates", candidates.size());
+                } catch (Exception e) {
+                    log.error("Rerank failed, fallback to RRF result", e);
+                }
+            }
+
+            // 返回最终 Top 10
+            if (candidates.size() > 10) {
+                return candidates.subList(0, 10);
+            }
+            return candidates;
+            
+        } catch (Exception e) {
+            log.error("Hybrid Search - Future join failed", e);
+            return Collections.emptyList();
+        }
     }
 }
