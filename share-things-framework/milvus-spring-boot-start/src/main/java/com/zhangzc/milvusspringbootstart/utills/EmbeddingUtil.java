@@ -1,6 +1,7 @@
 package com.zhangzc.milvusspringbootstart.utills;
 
 import com.zhangzc.fakebookspringbootstartjackon.Utils.JsonUtils;
+import com.zhangzc.milvusspringbootstart.annotation.AiMonitor;
 import com.zhangzc.milvusspringbootstart.core.service.SliceService;
 import dev.langchain4j.data.embedding.Embedding;
 import dev.langchain4j.data.segment.TextSegment;
@@ -21,6 +22,7 @@ public class EmbeddingUtil {
     private final EmbeddingModel embeddingModel;
     private final SliceService sliceService;
 
+    @AiMonitor("Embedding Single Object")
     public List<Float> embed(Object object) {
         return embeddingModel.embed(JsonUtils.toJsonString(object)).content().vectorAsList();
     }
@@ -31,6 +33,7 @@ public class EmbeddingUtil {
     * 如果你的 Milvus 集合定义的维度是固定的（例如 1536），拼接会导致维度不匹配错误！
     * 通常 RAG 场景下，我们会将每个片段存储为独立的 Milvus 行，而不是拼接向量。
     * */
+    @AiMonitor("Embedding with Slicing")
     public Map<String, List<Float>> embed(String text, int size) {
         // 使用 LinkedHashMap 保持顺序
         Map<String, List<Float>> resultMap = new java.util.LinkedHashMap<>();
@@ -65,6 +68,7 @@ public class EmbeddingUtil {
     /**
     * 普通的文字列表嵌入
     * */
+    @AiMonitor("Embedding Text List")
     public List<List<Float>> embed(List<String> texts) {
         List<List<Float>> result = new ArrayList<>();
         texts.forEach(text -> {

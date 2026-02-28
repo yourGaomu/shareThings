@@ -16,6 +16,9 @@ spring:
         password: nacos
         file-extension: yaml
         shared-configs: # 共享配置
+          - data-id: share_search.yaml
+            group: mysql
+            refresh: true
           - data-id: milvus_embedding.yaml
             group: milvus
             refresh: true

@@ -2,6 +2,7 @@ package com.zhangzc.sharethingsearchbiz.service.rpc;
 
 import com.zhangzc.milvusspringbootstart.utills.EmbeddingUtil;
 
+import com.zhangzc.milvusspringbootstart.rerank.service.RerankModelService;
 import com.zhangzc.sharethingsearchapi.pojo.req.EsArticleDto;
 import com.zhangzc.sharethingsearchapi.rpc.EsRpc;
 import com.zhangzc.sharethingsearchbiz.esMapper.EsArticleMapper;
@@ -45,6 +46,7 @@ public class EsRpcImpl implements EsRpc {
     private final MilvusArticleMapper milvusArticleMapper;
     private final EmbeddingUtil embeddingUtil;
     private final ThreadPoolTaskExecutor threadPoolTaskExecutor;
+    private final RerankModelService rerankModelService;
     
     // 可选注入，如果未开启 Rerank 则为 null
     @Autowired(required = false)
@@ -201,6 +203,11 @@ public class EsRpcImpl implements EsRpc {
 
     @Override
     public List<EsArticleDto> hybridSearch(String keyword) {
+        return hybridSearch(keyword, null);
+    }
+
+    @Override
+    public List<EsArticleDto> hybridSearch(String keyword, Long modelId) {
         // 1. ES 关键词检索 (Top 20)
         CompletableFuture<List<EsArticleDto>> esFuture = CompletableFuture.supplyAsync(() -> {
             try {
@@ -249,34 +256,45 @@ public class EsRpcImpl implements EsRpc {
             List<EsArticleDto> candidates = HybridSearchUtil.rrfMerge(esResults, vectorResults, 30);
             
             // 5. 重排序 (Rerank)
-            if (scoringModel != null && !candidates.isEmpty()) {
+            if (!candidates.isEmpty()) {
                 try {
-                    // 构建 TextSegment 列表
-                    List<TextSegment> segments = candidates.stream()
-                            .map(dto -> {
-                                String text = dto.getContentHtmlPlain();
-                                if (text == null) text = "";
-                                // 拼接 title 和 summary 增强上下文
-                                if (dto.getTitle() != null) text = dto.getTitle() + "\n" + text;
-                                if (dto.getSummary() != null) text = dto.getSummary() + "\n" + text;
-                                // 截断文本防止超过模型限制 (假设 1000 字符)
-                                if (text.length() > 1000) text = text.substring(0, 1000);
-                                return TextSegment.from(text);
-                            })
-                            .toList();
-
-                    // 调用模型打分
-                    List<Double> scores = scoringModel.scoreAll(segments, keyword).content();
-                    
-                    // 将分数设置回 DTO
-                    for (int i = 0; i < candidates.size(); i++) {
-                        candidates.get(i).setScore(scores.get(i));
+                    ScoringModel currentScoringModel = null;
+                    if (modelId != null) {
+                        // 如果指定了模型ID，使用 RerankModelService 获取动态模型
+                        currentScoringModel = rerankModelService.getScoringModel(modelId);
+                    } else {
+                        // 如果未指定，使用默认注入的模型（如果有）
+                        currentScoringModel = scoringModel;
                     }
-                    
-                    // 根据新分数重新排序
-                    candidates.sort(Comparator.comparing(EsArticleDto::getScore).reversed());
-                    
-                    log.info("Rerank completed for {} candidates", candidates.size());
+
+                    if (currentScoringModel != null) {
+                        // 构建 TextSegment 列表
+                        List<TextSegment> segments = candidates.stream()
+                                .map(dto -> {
+                                    String text = dto.getContentHtmlPlain();
+                                    if (text == null) text = "";
+                                    // 拼接 title 和 summary 增强上下文
+                                    if (dto.getTitle() != null) text = dto.getTitle() + "\n" + text;
+                                    if (dto.getSummary() != null) text = dto.getSummary() + "\n" + text;
+                                    // 截断文本防止超过模型限制 (假设 1000 字符)
+                                    if (text.length() > 1000) text = text.substring(0, 1000);
+                                    return TextSegment.from(text);
+                                })
+                                .toList();
+
+                        // 调用模型打分
+                        List<Double> scores = currentScoringModel.scoreAll(segments, keyword).content();
+                        
+                        // 将分数设置回 DTO
+                        for (int i = 0; i < candidates.size(); i++) {
+                            candidates.get(i).setScore(scores.get(i));
+                        }
+                        
+                        // 根据新分数重新排序
+                        candidates.sort(Comparator.comparing(EsArticleDto::getScore).reversed());
+                        
+                        log.info("Rerank completed for {} candidates using modelId: {}", candidates.size(), modelId);
+                    }
                 } catch (Exception e) {
                     log.error("Rerank failed, fallback to RRF result", e);
                 }

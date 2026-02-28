@@ -18,4 +18,12 @@ public interface EsRpc {
      * @return 混合排序后的结果
      */
     List<EsArticleDto> hybridSearch(String keyword);
+
+    /**
+     * 混合检索 (ES 关键词 + Milvus 向量) + 动态 Rerank
+     * @param keyword 搜索关键词
+     * @param modelId Rerank模型ID (可为null，使用默认)
+     * @return 混合排序后的结果
+     */
+    List<EsArticleDto> hybridSearch(String keyword, Long modelId);
 }

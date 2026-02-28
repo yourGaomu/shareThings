@@ -1,6 +1,7 @@
 package com.zhangzc.milvusspringbootstart.config;
 
 import com.zhangzc.milvusspringbootstart.config.property.EmbeddingProperty;
+import com.zhangzc.milvusspringbootstart.core.service.coreService.RecursiveSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SentenceSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SizeSliceService;
 import com.zhangzc.milvusspringbootstart.core.service.coreService.SliceCoreService;
@@ -41,6 +42,9 @@ public class EmbeddingConfig {
         } else if (embeddingProperty.getSliceMode().equals(EmbeddingProperty.SliceDefaultMode.SENTENCE.getMode())) {
             log.info("用户采用的是根据句子来分块");
             return new SentenceSliceService();
+        } else if (embeddingProperty.getSliceMode().equals(EmbeddingProperty.SliceDefaultMode.RECURSIVE.getMode())) {
+            log.info("用户采用的是递归分块模式(LangChain4j)");
+            return new RecursiveSliceService(embeddingProperty);
         } else {
             throw new ClassCastException("用户没有提供自定义的分片方法或者系统自带的分片方法有误");
         }
